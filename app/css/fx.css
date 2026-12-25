@@ -1,0 +1,22 @@
+/* Lichtebene hinter dem Inhalt (#fx) und Bühne für Effekte darüber (.fx-over). */
+#fx {
+  position: fixed; inset: 0; height: 100lvh; z-index: -1;
+  overflow: hidden; pointer-events: none; contain: strict;
+}
+#fx[data-mode="aus"] { display: none; }
+#fx canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* Die unsichtbar kleine Drehung ist Absicht. Chromium spart verdeckte Teile einer WebGL-Leinwand aus,
+   rechnet dabei aber oben und unten vertauscht: Unter der Kopfzeile fehlt sonst ein Streifen, der so
+   hoch ist wie die Leiste am unteren Rand. Gedrehte Ebenen werden davon ausgenommen. */
+#fx canvas:not(.fx-roof) { transform: rotate(.005deg) scale(1.002); }
+
+.fx-over {
+  position: fixed; inset: 0; z-index: 900;
+  width: auto; height: auto; max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0; background: none; color: inherit;
+  overflow: hidden; pointer-events: none; contain: strict;
+}
+.fx-over:not(.fx-on) { display: none; }
+.fx-over::backdrop { display: none; }
+.fx-over canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#fx canvas.fx-roof, .fx-over canvas.fx-roof { inset: auto; }

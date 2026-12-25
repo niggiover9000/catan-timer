@@ -1,0 +1,43 @@
+.platform-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s2); padding: var(--s4) var(--s4) var(--s5); }
+.platform-foot .btn { min-height: 44px; }
+
+.platform-secure {
+  display: flex; gap: var(--s3); width: calc(100% - 2 * var(--s4)); max-width: 640px; margin: var(--s4) auto; padding: var(--s4);
+  background: var(--surface); border: 1px solid var(--accent); border-radius: var(--r-md);
+}
+.platform-secure-icon { flex: none; color: var(--accent); }
+.platform-secure p { margin: var(--s1) 0 var(--s3); color: var(--muted); line-height: 1.45; }
+.platform-secure-action { display: grid; justify-items: start; gap: var(--s2); }
+.platform-secure-action small { color: var(--muted); line-height: 1.4; }
+
+.platform-update {
+  position: fixed; z-index: 40; left: 50%; translate: -50% 0;
+  top: calc(64px + env(safe-area-inset-top, 0px)); /* oben, damit „Konklave eröffnen“ frei bleibt */
+  display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2) var(--s3);
+  width: max-content; max-width: calc(100vw - 2 * var(--s4)); padding: var(--s3) var(--s4);
+  background: var(--surface-2); color: var(--text); border: 1px solid var(--accent); border-radius: var(--r-md);
+  box-shadow: 0 12px 32px rgb(0 0 0 / .5);
+  animation: platform-rise .3s ease-out;
+}
+.platform-update-icon { display: grid; color: var(--accent); }
+.platform-update-text { font-weight: 600; }
+.platform-update .btn { min-height: 44px; }
+@keyframes platform-rise { from { opacity: 0; transform: translateY(-16px); } }
+
+.platform-help section + section { margin-top: var(--s5); }
+.platform-help h3 { margin: 0 0 var(--s2); }
+.platform-help table { width: 100%; border-collapse: collapse; }
+.platform-help tr { border-bottom: 1px solid var(--line); }
+.platform-help th { padding: var(--s3) var(--s3) var(--s3) 0; text-align: left; font-weight: 500; }
+.platform-help td { padding: var(--s2) 0; text-align: right; }
+.platform-help kbd {
+  display: inline-block; min-width: 32px; margin: 2px 0 2px var(--s1); padding: var(--s1) var(--s2); text-align: center;
+  font: inherit; font-size: .9rem; color: var(--text); background: var(--surface-2);
+  border: 1px solid var(--line); border-bottom-width: 3px; border-radius: var(--r-sm);
+}
+.platform-help p { margin: 0 0 var(--s2); }
+.platform-note { color: var(--muted); line-height: 1.5; }
+.platform-install ol { margin: 0 0 var(--s4); padding-left: 1.4em; line-height: 1.5; }
+.platform-install li + li { margin-top: var(--s3); }
+
+@media (prefers-reduced-motion: reduce) { .platform-update { animation: none; } }

@@ -1,11 +1,23 @@
 FROM python:3.12-slim
 
 ARG VERSION=latest
+LABEL org.opencontainers.image.version=$VERSION
 
-WORKDIR /app
-COPY app/ /app/
+# openssl erzeugt beim ersten Start das Zertifikat für HTTPS.
+RUN command -v openssl >/dev/null \
+    || (apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*)
 
-# Standard-Port für http.server ist 8000
-EXPOSE 8000
+RUN useradd --uid 1000 --create-home catan \
+    && install -d -o catan -g catan -m 700 /certs
 
-CMD ["python3", "-m", "http.server", "8000"]
+COPY server/server.py /srv/server/server.py
+COPY app/ /srv/app/
+
+ENV CATAN_CERT_DIR=/certs PYTHONUNBUFFERED=1
+VOLUME /certs
+USER catan
+
+# 8000: HTTP, 8443: HTTPS (nötig für die Sprachsteuerung am Handy)
+EXPOSE 8000 8443
+
+CMD ["python3", "/srv/server/server.py"]

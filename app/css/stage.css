@@ -1,0 +1,180 @@
+/* Spielbildschirm. Die Farbe des Spielers flutet den Raum, das Fenster bleibt nachtschwarz. */
+
+/* ---------- Raum ---------- */
+.stage-flood { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--flood, var(--bg)); display: none; }
+body:is([data-phase="playing"], [data-phase="paused"]) .stage-flood { display: block; }
+/* Ist die Lichtebene von fx an, scheint ihr Glas durch die Farbe hindurch. */
+#fx:not([data-mode="aus"]):has(canvas) ~ .stage-flood { opacity: .8; }
+#fx:not([data-mode="aus"]):has(canvas) ~ .stage-flood::before { background: radial-gradient(120% 90% at 50% 20%, rgb(255 240 200 / .16), transparent 45%, rgb(20 6 4 / .3)); }
+.stage-wave { position: absolute; border-radius: 50%; }
+/* Bleiverglasung in Rauten und Licht von oben */
+.stage-flood::before {
+  content: ''; position: absolute; inset: 0; z-index: 1;
+  background:
+    repeating-linear-gradient(60deg, rgb(0 0 0 / .085) 0 2px, transparent 2px 44px),
+    repeating-linear-gradient(-60deg, rgb(0 0 0 / .085) 0 2px, transparent 2px 44px),
+    radial-gradient(120% 90% at 50% 20%, rgb(255 240 200 / .16), transparent 45%, rgb(20 6 4 / .38));
+}
+.stage-flood::after { content: ''; position: absolute; inset: 0; z-index: 1; background: #120b0a; opacity: 0; transition: opacity .35s; }
+.stage-flood.is-paused::after { opacity: .62; }
+
+body:is([data-phase="playing"], [data-phase="paused"]) #topbar { position: relative; background: none; color: var(--player-ink); }
+body[data-phase="paused"] #topbar { color: var(--text); }
+
+/* ---------- Anordnung: Bühne und Zusatzanzeigen ---------- */
+#view-game { flex-direction: column; --avail: calc(100dvh - var(--topbar-h) - var(--dock-h)); }
+#stage-root { container: stage / size; flex: 1 1 0; min-height: min(var(--avail), max(520px, min(660px, var(--avail) - var(--voice-h, 0px)))); min-width: 0; }
+[data-slot="game-widgets"] {
+  display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--s2); padding: var(--s1) var(--s3) var(--s3);
+}
+[data-slot="game-widgets"]:not(:has(*)) { display: none; }
+[data-slot="game-widgets"] > .voice { order: -1; }
+[data-slot="game-widgets"] > * { flex: 1 1 auto; min-width: 0; max-width: 100%; }
+
+.stage {
+  height: 100%; padding: 0 var(--s3) var(--s2); color: var(--player-ink);
+  display: grid; gap: var(--s2); grid-template: "strip" auto "head" auto "clock" minmax(0, 1fr) "tools" auto "next" auto / minmax(0, 1fr);
+}
+.stage.is-paused { color: var(--text); }
+
+/* ---------- Reihenfolge ---------- */
+.stage-strip { grid-area: strip; list-style: none; margin: 0; padding: 3px; display: flex; gap: 2px; background: var(--bg); border-radius: var(--r-sm); }
+.stage-strip li {
+  --hat-line: var(--bg);
+  flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 5px;
+  min-height: 34px; padding: 2px 5px; border-radius: 6px; color: var(--text); font-size: .9375rem; line-height: 1.15;
+}
+.stage-hat { flex: none; display: grid; color: var(--c); }
+.stage-hat svg { width: 21px; height: 19px; }
+.stage-strip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stage-strip li.is-now { background: var(--c); color: var(--c-ink); font-weight: 700; --hat-line: var(--c); }
+.stage-strip li.is-now .stage-hat { color: var(--c-ink); }
+.stage-vp { flex: none; font: 700 1.25rem/1 var(--font-display); font-variant-numeric: tabular-nums lining-nums; }
+/* Ab vier Spielern steht der Name auf schmalen Geräten unter dem Hut. */
+@container stage (max-width: 560px) {
+  .stage-strip:has(li:nth-child(4)) li { flex-wrap: wrap; align-content: center; gap: 1px 5px; padding: 4px 3px 2px; font-size: .875rem; }
+  .stage-strip:has(li:nth-child(4)) .stage-strip-name { order: 1; flex: 1 0 100%; width: 0; text-align: center; }
+}
+/* Schmale Handys: Die Sprachsteuerung wird flacher, damit sie über dem Dock Platz hat. */
+@media (max-width: 560px) {
+  [data-slot="game-widgets"] > .voice { padding: 5px var(--s3); border-radius: var(--r-md); }
+  [data-slot="game-widgets"] > .voice .voice-mic { width: 48px; height: 48px; }
+}
+
+/* ---------- Name ---------- */
+.stage-head { grid-area: head; text-align: center; min-width: 0; }
+.stage-name {
+  font-size: clamp(28px, calc(94cqw / (var(--len, 8) * .5)), 60px); line-height: 1.08; padding-bottom: .04em;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere;
+}
+.stage-role { font-size: 1.0625rem; line-height: 1.2; font-weight: 700; }
+
+/* ---------- Fenster ---------- */
+.stage-clock { grid-area: clock; container: clock / size; position: relative; display: grid; place-items: center; min-height: 0; }
+.stage-rose { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.stage-frame { fill: #120b0a; }
+.stage-face { fill: #1d1412; transition: fill .25s; }
+.stage-off { fill: color-mix(in srgb, var(--player) 17%, #120b0a); }
+.stage-pane { transition: opacity .12s linear; }
+.is-relight .stage-pane { transition: opacity .2s ease-out calc(var(--k) * 7ms); }
+.tone-base { fill: var(--player); --gem: color-mix(in srgb, var(--player) 45%, #fff3d6); }
+.tone-light { fill: color-mix(in srgb, var(--player) 66%, #fff0cf); --gem: var(--player); }
+.tone-deep { fill: color-mix(in srgb, var(--player) 78%, #2a0f08); --gem: #ecbd5c; }
+.tone-brass { fill: #dba63f; --gem: color-mix(in srgb, var(--player) 70%, #2a0f08); }
+.stage-gem { fill: var(--gem); stroke: #120b0a; stroke-width: 2.5; }
+.stage-lead { stroke: #120b0a; stroke-width: 2.5; fill: none; }
+
+.stage-center {
+  position: relative; width: 66cqmin; height: 66cqmin; display: grid; place-items: center; color: var(--text);
+  font-family: var(--font-display); font-weight: 700; text-align: center;
+}
+.stage-digits {
+  grid-area: 1 / 1; line-height: .8; white-space: nowrap; font-variant-numeric: tabular-nums lining-nums;
+  font-size: min(calc(66cqmin / var(--units, 1.7)), 62cqmin);
+}
+.stage[data-note] .stage-digits { font-size: min(calc(64cqmin / var(--units, 1.7)), 44cqmin); }
+.stage-digits-far { display: none; }
+.stage-note { grid-area: 1 / 1; align-self: end; margin-bottom: 7cqmin; font-size: max(16px, 7.4cqmin); line-height: 1; }
+.stage-center[data-table="far"] { transform: rotate(180deg); }
+.stage-center[data-table="both"] { grid-template-rows: 1fr 1fr; }
+.stage .stage-center[data-table="both"] .stage-digits { grid-area: 2 / 1; font-size: min(calc(50cqmin / var(--units, 1.7)), 34cqmin); }
+.stage .stage-center[data-table="both"] .stage-digits-far { display: block; grid-area: 1 / 1; transform: rotate(180deg); }
+.stage-center[data-table="both"]::before { content: ''; position: absolute; inset: 50% 4% auto; height: 2px; background: currentColor; opacity: .35; }
+.stage-note:empty { display: none; }
+.stage-center[data-table="both"] .stage-note { grid-area: 1 / 1 / 3 / 1; align-self: center; margin: 0; padding: 2px 10px; background: var(--face, #1d1412); z-index: 1; font-size: max(14px, 6cqmin); }
+
+/* Letzte zehn Sekunden: Das Fenster wird hell, die Zahl dunkel. */
+.stage[data-mode="final"] { --face: #fff3d6; }
+.stage[data-mode="final"] .stage-face { fill: #fff3d6; }
+.stage[data-mode="final"] .stage-center { color: #1d1412; }
+/* Überzeit: rotes Glas, das sich weiter füllt */
+.stage[data-mode="over"] { --face: #a3211a; }
+.stage[data-mode="over"] .stage-face { fill: #a3211a; }
+.stage[data-mode="over"] .stage-center { color: #fff; }
+.stage[data-mode="over"] .stage-pane { fill: #ff5a45; --gem: #ffd9a0; }
+.stage[data-mode="over"] .stage-off { fill: #3d1511; }
+.stage.is-paused .stage-pane { filter: saturate(.55) brightness(.8); }
+.stage.is-paused .stage-digits { opacity: .6; }
+
+/* ---------- Werkzeuge ---------- */
+.stage-tools { grid-area: tools; display: flex; gap: 2px; padding: 3px; background: var(--bg); border-radius: var(--r-sm); }
+.stage-tool {
+  flex: 1 1 0; min-width: 0; min-height: 52px; padding: 4px 0; border: 0; border-radius: 6px; background: none; color: var(--text);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: .875rem; line-height: 1; white-space: nowrap;
+}
+.stage-tool-icon { display: grid; }
+.stage-tool-icon svg { width: 22px; height: 22px; }
+.stage-tool:active:not(:disabled) { background: var(--surface-2); }
+.stage-tool:disabled { opacity: .4; }
+
+/* ---------- Der große Knopf trägt schon die Farbe des nächsten Spielers. ---------- */
+.stage-next {
+  grid-area: next; min-width: 0; min-height: clamp(92px, 17cqh, 170px); padding: var(--s3) var(--s5);
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s3); text-align: left;
+  border: 6px solid #120b0a; border-radius: var(--r-md); background: var(--next); color: var(--next-ink);
+  font-family: var(--font-display); font-weight: 700; user-select: none; -webkit-user-select: none; transition: transform .08s;
+}
+.stage-next:active { transform: scale(.98); }
+.stage-next:focus-visible, .stage-tool:focus-visible { outline-color: var(--text); }
+.stage-next-text { display: grid; gap: 4px; min-width: 0; }
+.stage-next-label { font-size: clamp(1.625rem, 8cqw, 2.5rem); line-height: 1; }
+.stage-next-name { font: 700 1.1875rem/1.2 var(--font-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stage-next-icon svg { display: block; width: clamp(36px, 11cqw, 56px); height: auto; }
+
+/* ---------- Breite Bühne: Fenster links, Bedienung rechts ---------- */
+@container stage (min-aspect-ratio: 11/10) {
+  .stage {
+    gap: var(--s3) var(--s5); padding: 0 var(--s5) var(--s4);
+    grid-template: "clock strip" auto "clock head" minmax(0, 1fr) "clock tools" auto "clock next" minmax(0, 34%) / minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+  .stage-head { align-self: center; text-align: left; }
+  .stage-name { font-size: clamp(28px, calc(42cqw / (var(--len, 8) * .5)), 88px); }
+  .stage-role { font-size: 1.25rem; }
+  .stage-next { min-height: 0; }
+  .stage-next-label { font-size: clamp(1.5rem, 4.4cqw, 2.75rem); }
+  .stage-next-icon svg { width: clamp(32px, 5cqw, 60px); }
+}
+@container stage (min-aspect-ratio: 11/10) and (min-width: 700px) {
+  .stage-strip { flex-wrap: wrap; }
+  .stage-strip li, .stage-strip:has(li:nth-child(4)) li { flex: 1 1 30%; justify-content: flex-start; min-height: 40px; font-size: 1.0625rem; }
+}
+@container stage (min-aspect-ratio: 11/10) and (max-height: 400px) {
+  .stage { gap: var(--s1) var(--s4); padding: 0 var(--s4) var(--s2); }
+  .stage-name { font-size: clamp(24px, calc(40cqw / (var(--len, 8) * .5)), 40px); }
+  .stage-role { font-size: .9375rem; }
+  .stage-tool { min-height: 46px; }
+  .stage-strip li, .stage-strip:has(li:nth-child(4)) li { flex: 1 1 0; flex-direction: row; min-height: 28px; font-size: .875rem; padding: 1px 4px; gap: 3px; }
+  .stage-strip:has(li:nth-child(5)) .stage-strip-name { display: none; }
+  .stage-next { padding-block: var(--s1); }
+}
+
+@media (min-width: 900px) and (min-height: 521px) and (orientation: landscape) {
+  #view-game { flex-direction: row; align-items: flex-start; }
+  #stage-root { position: sticky; top: 0; height: var(--avail); }
+  [data-slot="game-widgets"] { flex: none; width: clamp(270px, 25vw, 340px); flex-direction: column; flex-wrap: nowrap; padding: 0 var(--s5) var(--s4) 0; }
+  [data-slot="game-widgets"] > * { flex: none; }
+}
+@media (hover: hover) {
+  .stage-tool:hover:not(:disabled) { background: var(--surface-2); }
+  .stage-next:hover { filter: brightness(1.07); }
+}
